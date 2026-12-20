@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Post: Island Run</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23ffb35c' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1b2a4a;
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #fff; }
+  #sky { position: fixed; inset: 0;
+    background: linear-gradient(180deg, #2b4a7f 0%, #5d84b8 34%, #d9a06b 62%, #f6c177 74%, #7fb0c9 100%); }
+  #sun { position: fixed; left: 71%; top: 12%; width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,244,214,.95) 0 26%, rgba(255,205,130,.55) 45%, rgba(255,180,110,0) 72%);
+    pointer-events: none; }
+  canvas.layer { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { pointer-events: none; }
+  .panel { position: fixed; background: rgba(10,22,40,.72); border: 1px solid rgba(150,200,255,.35);
+    border-radius: 14px; backdrop-filter: blur(6px); box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  #menu { left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(620px, 92vw);
+    padding: 30px 36px 26px; text-align: center; z-index: 5; }
+  #menu .kicker { letter-spacing: .34em; font-size: 12px; color: #ffd9a0; text-transform: uppercase; }
+  #menu h1 { font-size: 46px; line-height: 1.05; margin: 8px 0 4px; font-weight: 800; }
+  #menu h1 em { color: #ffb35c; font-style: normal; }
+  #menu p.sub { color: #cfe3ff; font-size: 15px; margin-bottom: 16px; }
+  #menu .route { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  #menu .route span { background: rgba(255,179,92,.16); border: 1px solid rgba(255,179,92,.45);
+    color: #ffe2bd; border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+  #menu button { pointer-events: auto; cursor: pointer; border: 0; border-radius: 999px;
+    background: linear-gradient(180deg,#ffb35c,#f28c3c); color: #2a1602; font-weight: 800;
+    font-size: 18px; padding: 13px 42px; box-shadow: 0 8px 24px rgba(242,140,60,.45); }
+  #menu button:hover { filter: brightness(1.07); }
+  #menu .keys { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 22px;
+    text-align: left; font-size: 13px; color: #b9d2f2; }
+  #menu .keys b { color: #fff; background: rgba(255,255,255,.13); border-radius: 5px;
+    padding: 1px 7px; font-weight: 700; margin-right: 6px; white-space: nowrap; }
+  #toast { left: 50%; top: 17%; transform: translateX(-50%); padding: 10px 22px; z-index: 4;
+    font-size: 19px; font-weight: 700; color: #ffe9c9; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #endcard { left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(480px,92vw);
+    padding: 28px 34px; text-align: center; z-index: 5; display: none; }
+  #endcard h2 { font-size: 34px; margin-bottom: 6px; }
+  #endcard p { color: #cfe3ff; margin-bottom: 14px; font-size: 15px; line-height: 1.5; }
+  #endcard button { cursor: pointer; border: 0; border-radius: 999px; font-weight: 800; font-size: 16px;
+    padding: 11px 34px; background: linear-gradient(180deg,#ffb35c,#f28c3c); color: #2a1602; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(8,16,34,.38) 100%); }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="sun"></div>
+<canvas id="gl" class="layer"></canvas>
+<div id="vignette"></div>
+<canvas id="hud" class="layer"></canvas>
+
+<div id="menu" class="panel">
+  <div class="kicker">Island mail service · est. dawn patrol</div>
+  <h1>AURORA POST<br><em>Island Run</em></h1>
+  <p class="sub">Fly the morning route over the Ember Isles: thread the gold rings,
+     drop parcels on the beacon pads, then bring her home to the strip — before the fuel does.</p>
+  <div class="route">
+    <span>◎ 6 slalom rings</span><span>▣ 2 parcel drops</span><span>🛬 1 landing</span><span>⛽ fuel is finite</span>
+  </div>
+  <button id="startBtn">Take off&nbsp; ✈</button>
+  <div class="keys">
+    <div><b>W / S</b> throttle up / down</div>
+    <div><b>↑ ↓</b> pitch (or mouse)</div>
+    <div><b>A / D</b> bank left / right</div>
+    <div><b>Q / E</b> rudder</div>
+    <div><b>Space</b> drop parcel</div>
+    <div><b>B</b> air brake · <b>C</b> camera</div>
+    <div><b>P</b> pause · <b>R</b> restart</div>
+    <div><b>M</b> mute · drag mouse to look</div>
+  </div>
+</div>
+
+<div id="toast" class="panel"></div>
+
+<div id="endcard" class="panel">
+  <h2 id="endTitle">Route complete</h2>
+  <p id="endText"></p>
+  <button id="againBtn">Fly it again</button>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
